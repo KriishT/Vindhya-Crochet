@@ -1,0 +1,153 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import type { Metadata } from "next";
+import {
+  getProductById,
+  getRelatedProducts,
+  products,
+  WHATSAPP_NUMBER,
+} from "@/lib/products";
+import ProductGallery from "@/components/ProductGallery";
+import RelatedDropdown from "@/components/RelatedDropdown";
+
+export async function generateStaticParams() {
+  return products.map((p) => ({ slug: p.id }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = getProductById(slug);
+  if (!product) return {};
+  return {
+    title: `${product.name} — Handmade Crochet`,
+    description: product.description,
+    openGraph: {
+      title: `${product.name} | Vindhya Crochets`,
+      description: product.description,
+      images: product.images.map((img) => ({ url: img, alt: product.name })),
+    },
+    alternates: {
+      canonical: `https://www.vindhyacrochets.in/products/${slug}`,
+    },
+  };
+}
+
+export default async function ProductPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const product = getProductById(slug);
+  if (!product) notFound();
+
+  const related = getRelatedProducts(product);
+
+  const categoryLabel =
+    product.category.charAt(0).toUpperCase() + product.category.slice(1);
+
+  const waText = encodeURIComponent(
+    `Hi Sunita! I'm interested in the *${product.name}*. Could you share more details? 🌸`
+  );
+  const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${waText}`;
+
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description,
+    image: product.images.map((img) => `https://www.vindhyacrochets.in${img}`),
+    brand: { "@type": "Brand", name: "Vindhya Crochets" },
+    offers: {
+      "@type": "Offer",
+      availability: "https://schema.org/InStock",
+      priceCurrency: "INR",
+      seller: { "@type": "Organization", name: "Vindhya Crochets" },
+    },
+  };
+
+  return (
+    <>
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+    />
+    <div className="store-page">
+      {/* Top nav */}
+      <div className="store-topbar">
+        <div className="container store-topbar-inner">
+          <Link href={`/categories/${product.category}`} className="store-back">
+            ← {categoryLabel}
+          </Link>
+          <Link href="/" className="store-nav-logo">
+            Vindhya Crochets
+          </Link>
+          <div className="store-topbar-spacer" />
+        </div>
+      </div>
+
+      <div className="container">
+        {/* Breadcrumb */}
+        <nav className="prod-breadcrumb" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span className="prod-breadcrumb-sep">/</span>
+          <Link href={`/categories/${product.category}`}>{categoryLabel}</Link>
+          <span className="prod-breadcrumb-sep">/</span>
+          <span>{product.name}</span>
+        </nav>
+
+        {/* Two-column layout */}
+        <div className="prod-layout">
+          {/* Left: image gallery (client component) */}
+          <ProductGallery images={product.images} name={product.name} />
+
+          {/* Right: info panel */}
+          <div className="prod-info-panel">
+            <h1 className="prod-title">{product.name}</h1>
+            <p className="prod-description">{product.description}</p>
+
+            {/* Related products dropdown */}
+            {related.length > 0 && (
+              <div className="prod-related-wrap">
+                <p className="prod-related-label">Also in this collection:</p>
+                <RelatedDropdown
+                  currentId={product.id}
+                  currentName={product.name}
+                  related={related.map((r) => ({ id: r.id, name: r.name }))}
+                />
+              </div>
+            )}
+
+            {/* WhatsApp CTA */}
+            <a
+              href={waLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-whatsapp"
+            >
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+              </svg>
+              Enquire on WhatsApp
+            </a>
+
+            <p className="prod-note">
+              ✨ Made-to-order &nbsp;·&nbsp; Custom colours welcome
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+    </>
+  );
+}
