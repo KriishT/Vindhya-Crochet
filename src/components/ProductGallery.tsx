@@ -6,9 +6,10 @@ import Image from "next/image";
 interface Props {
   images: string[];
   name: string;
+  video?: string;
 }
 
-export default function ProductGallery({ images, name }: Props) {
+export default function ProductGallery({ images, name, video }: Props) {
   const [active, setActive] = useState(0);
   const [lightbox, setLightbox] = useState<number | null>(null);
 
@@ -78,6 +79,23 @@ export default function ProductGallery({ images, name }: Props) {
                 />
               </button>
             ))}
+          </div>
+        )}
+
+        {/* Making-of clip */}
+        {video && (
+          <div className="prod-gallery-video">
+            <p className="prod-gallery-video-label">Watch it being made</p>
+            <video
+              src={video}
+              poster={images[0]}
+              controls
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              aria-label={`${name} — making-of video`}
+            />
           </div>
         )}
       </div>

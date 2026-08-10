@@ -1048,6 +1048,24 @@ button { cursor: pointer; font-family: inherit; }
   box-shadow: 0 0 0 2px rgba(232, 116, 138, 0.3);
 }
 
+/* ── Making-of clip ── */
+.prod-gallery-video-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin-bottom: 0.6rem;
+}
+
+.prod-gallery-video video {
+  width: 100%;
+  max-height: 460px;
+  border-radius: var(--r-md);
+  background: #fdeef2;
+  box-shadow: var(--shadow);
+  display: block;
+}
+
 /* ── Info panel ── */
 .prod-info-panel {
   display: flex;

@@ -13,9 +13,9 @@ export default function FeaturedProducts() {
       <div className="container">
         <div className="featured-header">
           <h2 className="featured-title">Featured Products</h2>
-          <Link href="/categories/flowers" className="featured-view-all">
+          <a href="#categories" className="featured-view-all">
             View All &rarr;
-          </Link>
+          </a>
         </div>
 
         <div className="featured-grid">

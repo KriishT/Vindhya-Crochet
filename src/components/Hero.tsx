@@ -81,7 +81,7 @@ export default function Hero() {
 
         <p className="hero-tagline">Every stitch tells a story</p>
 
-        <a href="#products" className="btn">
+        <a href="#categories" className="btn">
           Shop Now
         </a>
 

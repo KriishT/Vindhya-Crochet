@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
+  getCategoryById,
   getProductById,
   getRelatedProducts,
   products,
@@ -48,6 +49,7 @@ export default async function ProductPage({
   const related = getRelatedProducts(product);
 
   const categoryLabel =
+    getCategoryById(product.category)?.name ??
     product.category.charAt(0).toUpperCase() + product.category.slice(1);
 
   const waText = encodeURIComponent(
@@ -103,7 +105,11 @@ export default async function ProductPage({
         {/* Two-column layout */}
         <div className="prod-layout">
           {/* Left: image gallery (client component) */}
-          <ProductGallery images={product.images} name={product.name} />
+          <ProductGallery
+            images={product.images}
+            name={product.name}
+            video={product.video}
+          />
 
           {/* Right: info panel */}
           <div className="prod-info-panel">
