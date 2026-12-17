@@ -12,6 +12,8 @@ export type Product = {
   relatedGroup: string; // only products in the same group appear in dropdown
   images: string[];
   description: string;
+  price?: number;
+  soldOut?: boolean;
   video?: string; // optional making-of clip shown under the gallery
 };
 
@@ -347,16 +349,16 @@ export const products: Product[] = [
 ];
 
 // ── Helpers ───────────────────────────────────────────────────
-export function getProductsByCategory(categoryId: string) {
-  return products.filter((p) => p.category === categoryId);
+export function getProductsByCategory(categoryId: string, catalog = products) {
+  return catalog.filter((p) => p.category === categoryId);
 }
 
-export function getProductById(id: string) {
-  return products.find((p) => p.id === id) ?? null;
+export function getProductById(id: string, catalog = products) {
+  return catalog.find((p) => p.id === id) ?? null;
 }
 
-export function getRelatedProducts(product: Product) {
-  return products.filter(
+export function getRelatedProducts(product: Product, catalog = products) {
+  return catalog.filter(
     (p) => p.relatedGroup === product.relatedGroup && p.id !== product.id
   );
 }
