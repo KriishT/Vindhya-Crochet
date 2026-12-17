@@ -45,6 +45,7 @@ export default function ProductGallery({ images, name, video }: Props) {
         >
           <Image
             src={images[active]}
+            unoptimized={images[active].startsWith("https://")}
             alt={name}
             fill
             sizes="(max-width: 900px) 100vw, 55vw"
@@ -72,6 +73,7 @@ export default function ProductGallery({ images, name, video }: Props) {
               >
                 <Image
                   src={src}
+                  unoptimized={src.startsWith("https://")}
                   alt={`${name} — view ${i + 1}`}
                   fill
                   sizes="96px"
@@ -133,6 +135,7 @@ export default function ProductGallery({ images, name, video }: Props) {
           >
             <Image
               src={images[lightbox]}
+              unoptimized={images[lightbox].startsWith("https://")}
               alt={name}
               fill
               sizes="100vw"
