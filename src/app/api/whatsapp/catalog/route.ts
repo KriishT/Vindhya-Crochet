@@ -8,7 +8,11 @@ type Webhook = {
   object?: string;
   entry?: Array<{ changes?: Array<{
     field?: string;
-    value?: { metadata?: { phone_number_id?: string }; messages?: WhatsAppMessage[] };
+    value?: {
+      metadata?: { phone_number_id?: string };
+      messages?: WhatsAppMessage[];
+      statuses?: Array<{ status?: string; errors?: Array<{ code?: number }> }>;
+    };
   }> }>;
 };
 
@@ -57,10 +61,23 @@ export async function POST(request: Request) {
     for (const entry of event.entry ?? []) {
       for (const { field, value } of entry.changes ?? []) {
         if (field !== "messages" || value?.metadata?.phone_number_id !== phoneId) continue;
+        for (const status of value.statuses ?? []) {
+          if (status.status === "failed") {
+            const codes = (status.errors ?? []).map((error) => error.code)
+              .filter((code) => Number.isSafeInteger(code));
+            console.warn("WhatsApp catalog delivery failed", { codes });
+          }
+        }
         for (const message of value.messages ?? []) {
-          if (!message.id || !allowed.has(message.from)) continue;
+          if (!message.id || !allowed.has(message.from)) {
+            console.info("WhatsApp catalog skipped an incoming message", {
+              reason: message.id ? "sender not authorized" : "missing message ID",
+            });
+            continue;
+          }
           const reply = await processMessage(message);
           await sendReply(message.from, reply);
+          console.info("WhatsApp catalog reply accepted by Meta");
         }
       }
     }
