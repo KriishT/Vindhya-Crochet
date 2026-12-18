@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { products, type Product } from "./products";
+import { categories, products, type Category, type Product } from "./products";
 
 export const STORE_URL = "https://www.vindhyacrochets.in";
 
@@ -14,6 +14,7 @@ export type Draft = {
 
 type CatalogState = {
   entries: Record<string, Partial<Product>>;
+  categories?: Record<string, Category>;
   drafts: Record<string, Draft>;
   receipts: Record<string, { reply: string; timestamp: number }>;
 };
@@ -74,9 +75,25 @@ export function mergeCatalog(entries: CatalogState["entries"]): Product[] {
   return [...merged.values()];
 }
 
+export function mergeCategories(overrides: CatalogState["categories"] = {}): Category[] {
+  const merged = new Map(categories.map((category) => [category.id, category]));
+  for (const [id, category] of Object.entries(overrides)) {
+    merged.set(id, { ...category, id });
+  }
+  return [...merged.values()];
+}
+
+const liveCatalogState = cache(async () => {
+  if (!process.env.SUPABASE_URL && !process.env.SUPABASE_SECRET_KEY) return undefined;
+  return (await readCatalog()).state;
+});
+
 export const listCatalog = cache(async () => {
-  if (!process.env.SUPABASE_URL && !process.env.SUPABASE_SECRET_KEY) return products;
-  return mergeCatalog((await readCatalog()).state.entries);
+  return mergeCatalog((await liveCatalogState())?.entries ?? {});
+});
+
+export const listCategories = cache(async () => {
+  return mergeCategories((await liveCatalogState())?.categories);
 });
 
 export async function storePhoto(key: string, type: string, bytes: ArrayBuffer) {

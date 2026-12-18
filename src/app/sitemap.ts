@@ -1,10 +1,9 @@
 import type { MetadataRoute } from "next";
-import { categories } from "@/lib/products";
-
-import { listCatalog, STORE_URL as BASE } from "@/lib/catalog";
+import { listCatalog, listCategories, STORE_URL as BASE } from "@/lib/catalog";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const productUrls = (await listCatalog()).map((p) => ({
+  const [products, categories] = await Promise.all([listCatalog(), listCategories()]);
+  const productUrls = products.map((p) => ({
     url: `${BASE}/products/${p.id}`,
     lastModified: new Date(),
     changeFrequency: "monthly" as const,

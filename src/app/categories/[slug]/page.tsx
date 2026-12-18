@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { listCatalog, productPrice } from "@/lib/catalog";
-import { getCategoryById, getProductsByCategory, categories } from "@/lib/products";
+import { listCatalog, listCategories, productPrice } from "@/lib/catalog";
+import { getProductsByCategory, categories } from "@/lib/products";
 
 export async function generateStaticParams() {
   return categories.map((c) => ({ slug: c.id }));
@@ -15,7 +15,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const category = getCategoryById(slug);
+  const category = (await listCategories()).find((item) => item.id === slug);
   if (!category) return {};
   return {
     title: `${category.name} — Handmade Crochet`,
@@ -37,7 +37,7 @@ export default async function CategoryPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const category = getCategoryById(slug);
+  const category = (await listCategories()).find((item) => item.id === slug);
   if (!category) notFound();
 
   const categoryProducts = getProductsByCategory(slug, await listCatalog());
@@ -61,12 +61,13 @@ export default async function CategoryPage({
       <header className="store-header">
         <div className="container">
           <h1 className="store-heading">{category.name}</h1>
-          <p className="store-heading-sub">{category.description}</p>
+          {category.description && <p className="store-heading-sub">{category.description}</p>}
         </div>
       </header>
 
       {/* Product grid */}
       <main className="container store-grid-wrap">
+        {categoryProducts.length === 0 && <p>More handmade pieces coming soon.</p>}
         <div className="store-grid">
           {categoryProducts.map((product) => (
             <Link
