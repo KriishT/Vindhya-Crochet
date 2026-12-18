@@ -1,13 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
-import { listCatalog, productPrice } from "@/lib/catalog";
-
-// Hand-pick 3 featured products (one from each category)
-const FEATURED_IDS = ["bloom-basket", "stitch-bunny", "teddy-keychain"];
+import { listFeaturedProducts, productPrice } from "@/lib/catalog";
 
 export default async function FeaturedProducts() {
-  const products = await listCatalog();
-  const featured = FEATURED_IDS.map((id) => products.find((p) => p.id === id)!);
+  const featured = await listFeaturedProducts();
+  if (!featured.length) return null;
 
   return (
     <section className="section featured-section" id="featured" aria-label="Featured products">
@@ -28,7 +25,6 @@ export default async function FeaturedProducts() {
               aria-label={item.name}
             >
               <div className="featured-thumb">
-                <span className="featured-badge">Bestseller</span>
                 <Image
                   src={item.images[0]}
                   unoptimized={item.images[0].startsWith("https://")}
