@@ -1,8 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-import { categories } from "@/lib/products";
+import { listCategories } from "@/lib/catalog";
 
-export default function TrendingCategories() {
+export default async function TrendingCategories() {
+  const categories = await listCategories();
   return (
     <section className="section trending-section" id="categories" aria-label="Trending categories">
       <div className="container">
@@ -20,6 +21,7 @@ export default function TrendingCategories() {
               <div className="trending-img">
                 <Image
                   src={c.coverImage}
+                  unoptimized={c.coverImage.startsWith("https://")}
                   alt={c.name}
                   fill
                   sizes="(max-width: 700px) 100vw, 33vw"
