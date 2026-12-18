@@ -2,12 +2,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
-  getCategoryById,
   getProductById,
   getRelatedProducts,
   WHATSAPP_NUMBER,
 } from "@/lib/products";
-import { listCatalog, productPrice, STORE_URL } from "@/lib/catalog";
+import { listCatalog, listCategories, productPrice, STORE_URL } from "@/lib/catalog";
 import ProductGallery from "@/components/ProductGallery";
 import RelatedDropdown from "@/components/RelatedDropdown";
 
@@ -47,7 +46,7 @@ export default async function ProductPage({
   const price = productPrice(product);
 
   const categoryLabel =
-    getCategoryById(product.category)?.name ??
+    (await listCategories()).find((category) => category.id === product.category)?.name ??
     product.category.charAt(0).toUpperCase() + product.category.slice(1);
 
   const waText = encodeURIComponent(
