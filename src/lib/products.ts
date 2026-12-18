@@ -30,37 +30,37 @@ export const categories: Category[] = [
     id: "keychains",
     name: "Keychains",
     description: "Handcrafted miniature keychains — one for every mood.",
-    coverImage: "/Bee_KeyChain1.jpg",
+    coverImage: "/Bee_KeyChain1.webp",
   },
   {
     id: "flowers",
     name: "Flowers",
     description: "Everlasting crochet blooms that never wilt.",
-    coverImage: "/Flower_Hibiscus_1.jpg",
+    coverImage: "/Flower_Hibiscus_1.webp",
   },
   {
     id: "plushies",
     name: "Plushies",
     description: "Soft, squeezable amigurumi made with heart.",
-    coverImage: "/Stitch_Bunny1.jpg",
+    coverImage: "/Stitch_Bunny1.webp",
   },
   {
     id: "hair-accessories",
     name: "Hair Accessories",
     description: "Scrunchies, hair ties and blooms to wear in your hair.",
-    coverImage: "/Flower_Hair_Ties1.jpeg",
+    coverImage: "/Flower_Hair_Ties1.webp",
   },
   {
     id: "bags",
     name: "Bags",
     description: "Little hand-crocheted bags for your everyday essentials.",
-    coverImage: "/crochet_bag.png",
+    coverImage: "/crochet_bag.webp",
   },
   {
     id: "home-decor",
     name: "Home & Decor",
     description: "Cosy accents that make a house feel handmade.",
-    coverImage: "/dream_catcher.png",
+    coverImage: "/dream_catcher.webp",
   },
 ];
 
@@ -72,7 +72,7 @@ export const products: Product[] = [
     name: "Bee Keychain",
     category: "keychains",
     relatedGroup: "keychains",
-    images: ["/Bee_KeyChain1.jpg", "/Bee_KeyChain2.jpg"],
+    images: ["/Bee_KeyChain1.webp", "/Bee_KeyChain2.webp"],
     description:
       "A sweet little crochet bee keychain, handcrafted in soft yellow and black yarn. Tiny, adorable, and made with love.",
   },
@@ -81,7 +81,7 @@ export const products: Product[] = [
     name: "Pumpkin Keychain",
     category: "keychains",
     relatedGroup: "keychains",
-    images: ["/Pumpkin_Keychain1.jpg"],
+    images: ["/Pumpkin_Keychain1.webp"],
     description:
       "An irresistibly cute mini pumpkin keychain — perfect for autumn gifting or year-round charm.",
   },
@@ -90,7 +90,7 @@ export const products: Product[] = [
     name: "Sunflower Keychain",
     category: "keychains",
     relatedGroup: "keychains",
-    images: ["/Sunflower_Keychain1.jpg"],
+    images: ["/Sunflower_Keychain1.webp"],
     description:
       "A bright and cheerful sunflower keychain that brings a ray of sunshine wherever it goes.",
   },
@@ -99,7 +99,7 @@ export const products: Product[] = [
     name: "Teddy Keychain",
     category: "keychains",
     relatedGroup: "keychains",
-    images: ["/Teddy_KeyChain1.jpg", "/Teddy_KeyChain2.jpg"],
+    images: ["/Teddy_KeyChain1.webp", "/Teddy_KeyChain2.webp"],
     description:
       "An adorable miniature teddy bear keychain — a pocket-sized best friend, made entirely by hand.",
   },
@@ -108,7 +108,7 @@ export const products: Product[] = [
     name: "Nazar Knot",
     category: "keychains",
     relatedGroup: "keychains",
-    images: ["/Nazar_Knot1.jpg"],
+    images: ["/Nazar_Knot1.webp"],
     description:
       "A traditional protective nazar (evil eye) knot keychain, crocheted with care to ward off bad vibes. Finished with a wooden bead and a soft tassel.",
   },
@@ -117,7 +117,7 @@ export const products: Product[] = [
     name: "Turtle Keychain",
     category: "keychains",
     relatedGroup: "keychains",
-    images: ["/turtle-keychain.png"],
+    images: ["/turtle-keychain.webp"],
     description:
       "A little green turtle with a hand-stitched golden shell — a slow, steady companion for your keys or bag.",
   },
@@ -128,7 +128,7 @@ export const products: Product[] = [
     name: "Hibiscus",
     category: "flowers",
     relatedGroup: "single-flowers",
-    images: ["/Flower_Hibiscus_1.jpg", "/Flower_Hibiscus_2.jpg"],
+    images: ["/Flower_Hibiscus_1.webp", "/Flower_Hibiscus_2.webp"],
     description:
       "A vibrant crochet hibiscus that captures the tropical bloom in yarn — a timeless piece of handmade art.",
   },
@@ -137,7 +137,7 @@ export const products: Product[] = [
     name: "Lillies",
     category: "flowers",
     relatedGroup: "single-flowers",
-    images: ["/Flower_Lillies_1.jpg"],
+    images: ["/Flower_Lillies_1.webp"],
     description:
       "Graceful crochet lilies with soft, flowing petals — perfect as a forever keepsake.",
   },
@@ -146,7 +146,7 @@ export const products: Product[] = [
     name: "Rose",
     category: "flowers",
     relatedGroup: "single-flowers",
-    images: ["/Flower_Rose_1.jpg"],
+    images: ["/Flower_Rose_1.webp"],
     description:
       "A classic crochet rose, handmade with love. The gift that lasts forever, one stitch at a time.",
   },
@@ -155,7 +155,7 @@ export const products: Product[] = [
     name: "Tulip & Sunflower",
     category: "flowers",
     relatedGroup: "single-flowers",
-    images: ["/Flower_Tulip_Sunflower_1.jpg"],
+    images: ["/Flower_Tulip_Sunflower_1.webp"],
     description:
       "A cheerful duo of crochet tulip and sunflower — bring the garden indoors, forever in bloom.",
   },
@@ -164,7 +164,7 @@ export const products: Product[] = [
     name: "White Sunflowers",
     category: "flowers",
     relatedGroup: "single-flowers",
-    images: ["/Flower_White_Sunflowers_1.jpg"],
+    images: ["/Flower_White_Sunflowers_1.webp"],
     description:
       "Elegant white crochet sunflowers with a delicate, airy feel — pure and timeless.",
   },
@@ -173,7 +173,7 @@ export const products: Product[] = [
     name: "Lavender Poppy",
     category: "flowers",
     relatedGroup: "single-flowers",
-    images: ["/Flower_Poppy.png"],
+    images: ["/Flower_Poppy.webp"],
     description:
       "A soft lavender poppy with ruffled petals, a sunny yellow centre and its own little bud on the stem. Wired throughout, so you can pose it just how you like.",
   },
@@ -182,7 +182,7 @@ export const products: Product[] = [
     name: "Pink & Yellow Lilies",
     category: "flowers",
     relatedGroup: "single-flowers",
-    images: ["/Flower_pinkyellow_Lillies.png"],
+    images: ["/Flower_pinkyellow_Lillies.webp"],
     description:
       "A pair of long-stemmed crochet lilies in blush pink and warm yellow, complete with embroidered stamens and leafy stems. Beautiful on their own or tucked into a bouquet.",
   },
@@ -191,7 +191,7 @@ export const products: Product[] = [
     name: "Bloom Basket",
     category: "flowers",
     relatedGroup: "arrangements",
-    images: ["/Bloom_Basket1.jpg", "/Bloom_Basket2.jpg"],
+    images: ["/Bloom_Basket1.webp", "/Bloom_Basket2.webp"],
     description:
       "A charming basket bursting with crochet blooms — the perfect handmade centrepiece or gift.",
   },
@@ -200,7 +200,7 @@ export const products: Product[] = [
     name: "Twin Heart Vines",
     category: "flowers",
     relatedGroup: "arrangements",
-    images: ["/Twin-Heart Vines1.jpg", "/Twin-Heart Vines2.jpg"],
+    images: ["/Twin-Heart Vines1.webp", "/Twin-Heart Vines2.webp"],
     description:
       "Romantic twin heart vine arrangement, woven together with love. Perfect for anniversaries and gifting.",
   },
@@ -211,7 +211,7 @@ export const products: Product[] = [
     name: "Giraffe",
     category: "plushies",
     relatedGroup: "plushies",
-    images: ["/Giraffe_Stitch1.jpg"],
+    images: ["/Giraffe_Stitch1.webp"],
     description:
       "A tall, gentle crochet giraffe with that signature long neck. Soft, huggable and utterly charming.",
   },
@@ -220,7 +220,7 @@ export const products: Product[] = [
     name: "Pikachu",
     category: "plushies",
     relatedGroup: "plushies",
-    images: ["/Pikachu_Crochet1.jpg"],
+    images: ["/Pikachu_Crochet1.webp"],
     description:
       "Everyone's favourite electric Pokémon, faithfully recreated in crochet. Gotta stitch 'em all!",
   },
@@ -229,7 +229,7 @@ export const products: Product[] = [
     name: "Brown Bear",
     category: "plushies",
     relatedGroup: "plushies",
-    images: ["/Stitch_Bear_Brown1.jpg", "/Stitch_Bear_Brown2.jpg"],
+    images: ["/Stitch_Bear_Brown1.webp", "/Stitch_Bear_Brown2.webp"],
     description:
       "A cuddly crochet brown bear plushie — soft enough to squeeze forever, sturdy enough to last a lifetime.",
   },
@@ -239,9 +239,9 @@ export const products: Product[] = [
     category: "plushies",
     relatedGroup: "plushies",
     images: [
-      "/Stitch_Bunny1.jpg",
-      "/Stitch_Bunny2.jpg",
-      "/Stitch_Bunnies_both.jpg",
+      "/Stitch_Bunny1.webp",
+      "/Stitch_Bunny2.webp",
+      "/Stitch_Bunnies_both.webp",
     ],
     description:
       "Soft, floppy-eared crochet bunnies — available as a pair or solo. Made with the most gentle yarn.",
@@ -251,7 +251,7 @@ export const products: Product[] = [
     name: "Heart Teddy",
     category: "plushies",
     relatedGroup: "plushies",
-    images: ["/heart_teddy.png"],
+    images: ["/heart_teddy.webp"],
     description:
       "A tiny blush-pink teddy holding a big red heart. The sweetest way to say I love you — and it never has to be put away.",
   },
@@ -260,7 +260,7 @@ export const products: Product[] = [
     name: "Mocha Teddy Bear",
     category: "plushies",
     relatedGroup: "plushies",
-    images: ["/Teddy-Bear.png", "/brown_teddy_bear.png"],
+    images: ["/Teddy-Bear.webp", "/brown_teddy_bear.webp"],
     description:
       "A classic teddy in soft mocha yarn, with a hand-embroidered nose and little round ears. Made to be hugged for years.",
   },
@@ -269,7 +269,7 @@ export const products: Product[] = [
     name: "Radha Krishna Duo",
     category: "plushies",
     relatedGroup: "plushies",
-    images: ["/Radhe-Krishna.png"],
+    images: ["/Radhe-Krishna.webp"],
     description:
       "A hand-crocheted Radha Krishna pair — Radha in her pink saree, Krishna with his peacock feather and flute sash. Every detail, down to the jewellery, is stitched by hand. A heartfelt gift for weddings, housewarmings and festivals.",
   },
@@ -280,7 +280,7 @@ export const products: Product[] = [
     name: "Flower Hair Ties",
     category: "hair-accessories",
     relatedGroup: "hair-accessories",
-    images: ["/Flower_Hair_Ties1.jpeg", "/Flower_Hair_Ties2.jpeg"],
+    images: ["/Flower_Hair_Ties1.webp", "/Flower_Hair_Ties2.webp"],
     description:
       "Puffy little crochet flowers on soft elastic hair ties, in yellow, blue, red and pink. Pick your favourite shade or take the whole set — custom colours always welcome.",
   },
@@ -290,8 +290,8 @@ export const products: Product[] = [
     category: "hair-accessories",
     relatedGroup: "hair-accessories",
     images: [
-      "/White_Sunflower_HairTie1.jpg",
-      "/White_Sunflower_HairTie_Closeup.jpg",
+      "/White_Sunflower_HairTie1.webp",
+      "/White_Sunflower_HairTie_Closeup.webp",
     ],
     description:
       "Ivory sunflowers with golden centres and pearl beads, trailing on delicate green vines. A soft, bridal-looking hair set for weddings and festive days.",
@@ -301,7 +301,7 @@ export const products: Product[] = [
     name: "Pink Ruffle Scrunchie",
     category: "hair-accessories",
     relatedGroup: "hair-accessories",
-    images: ["/Crochet_Scrunchy1.jpg", "/Crochet_Scrunchy2.jpg"],
+    images: ["/Crochet_Scrunchy1.webp", "/Crochet_Scrunchy2.webp"],
     description:
       "A generously ruffled scrunchie in two tones of pink — gentle on your hair and far prettier than anything off the shelf.",
   },
@@ -312,7 +312,7 @@ export const products: Product[] = [
     name: "Granny Square Tote",
     category: "bags",
     relatedGroup: "bags",
-    images: ["/crochet_bag.png"],
+    images: ["/crochet_bag.webp"],
     description:
       "A roomy rose-pink tote built from hand-joined granny squares, each one blooming with a cream daisy and a deep blue centre. Sturdy shoulder straps and a soft, slouchy shape — lovely for a market run or a day out.",
   },
@@ -321,7 +321,7 @@ export const products: Product[] = [
     name: "Blush Sling Bag",
     category: "bags",
     relatedGroup: "bags",
-    images: ["/earphone_bag.png", "/earphone_bag_2.png"],
+    images: ["/earphone_bag.webp", "/earphone_bag_2.webp"],
     description:
       "A little blush-pink sling bag with a flap and a cherry-red button — just right for your phone, earphones and everyday odds and ends. Turn it around and there's a hand-appliquéd doll on the other side, braids and red dress and all.",
   },
@@ -332,7 +332,7 @@ export const products: Product[] = [
     name: "Rose Coaster",
     category: "home-decor",
     relatedGroup: "home-decor",
-    images: ["/Crochet_Coaster1.jpg", "/Crochet_Coaster2.jpg"],
+    images: ["/Crochet_Coaster1.webp", "/Crochet_Coaster2.webp"],
     video: "/Coaster_Crochet_Vid.mp4",
     description:
       "A cream coaster ringed with tiny red roses and green leaves — a small handmade touch that makes an ordinary cup of chai feel special. Gather it up and it closes into a little pot of roses, so it looks just as lovely sitting on a shelf as it does under your cup.",
@@ -342,7 +342,7 @@ export const products: Product[] = [
     name: "Dream Catcher",
     category: "home-decor",
     relatedGroup: "home-decor",
-    images: ["/dream_catcher.png"],
+    images: ["/dream_catcher.webp"],
     description:
       "A mandala dream catcher crocheted in teal, purple, pink and white, finished with wooden beads and hand-tied tassels. Hang it by a window and let it catch the light.",
   },

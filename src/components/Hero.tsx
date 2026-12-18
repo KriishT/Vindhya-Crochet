@@ -69,7 +69,7 @@ export default function Hero() {
       <div className="hero-content">
         <div className="hero-emblem" aria-hidden="true">
           <Image
-            src="/Landing-image1.png"
+            src="/Landing-image1.webp"
             alt="Crochet yarn ball"
             width={200}
             height={139}
