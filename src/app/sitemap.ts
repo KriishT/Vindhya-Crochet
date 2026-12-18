@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
-import { products, categories } from "@/lib/products";
+import { categories } from "@/lib/products";
 
-const BASE = "https://www.vindhyacrochets.in";
+import { listCatalog, STORE_URL as BASE } from "@/lib/catalog";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const productUrls = products.map((p) => ({
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const productUrls = (await listCatalog()).map((p) => ({
     url: `${BASE}/products/${p.id}`,
     lastModified: new Date(),
     changeFrequency: "monthly" as const,

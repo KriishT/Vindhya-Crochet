@@ -5,15 +5,11 @@ import {
   getCategoryById,
   getProductById,
   getRelatedProducts,
-  products,
   WHATSAPP_NUMBER,
 } from "@/lib/products";
+import { listCatalog, productPrice, STORE_URL } from "@/lib/catalog";
 import ProductGallery from "@/components/ProductGallery";
 import RelatedDropdown from "@/components/RelatedDropdown";
-
-export async function generateStaticParams() {
-  return products.map((p) => ({ slug: p.id }));
-}
 
 export async function generateMetadata({
   params,
@@ -21,7 +17,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductById(slug);
+  const product = getProductById(slug, await listCatalog());
   if (!product) return {};
   return {
     title: `${product.name} — Handmade Crochet`,
@@ -43,10 +39,12 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductById(slug);
+  const catalog = await listCatalog();
+  const product = getProductById(slug, catalog);
   if (!product) notFound();
 
-  const related = getRelatedProducts(product);
+  const related = getRelatedProducts(product, catalog);
+  const price = productPrice(product);
 
   const categoryLabel =
     getCategoryById(product.category)?.name ??
@@ -62,11 +60,12 @@ export default async function ProductPage({
     "@type": "Product",
     name: product.name,
     description: product.description,
-    image: product.images.map((img) => `https://www.vindhyacrochets.in${img}`),
+    image: product.images.map((img) => new URL(img, STORE_URL).href),
     brand: { "@type": "Brand", name: "Vindhya Crochets" },
     offers: {
       "@type": "Offer",
-      availability: "https://schema.org/InStock",
+      availability: product.soldOut ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+      price: product.price,
       priceCurrency: "INR",
       seller: { "@type": "Organization", name: "Vindhya Crochets" },
     },
@@ -76,7 +75,7 @@ export default async function ProductPage({
     <>
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c") }}
     />
     <div className="store-page">
       {/* Top nav */}
@@ -115,6 +114,7 @@ export default async function ProductPage({
           <div className="prod-info-panel">
             <h1 className="prod-title">{product.name}</h1>
             <p className="prod-description">{product.description}</p>
+            {(price || product.soldOut) && <p className="prod-note">{[price, product.soldOut ? "Sold out" : null].filter(Boolean).join(" · ")}</p>}
 
             {/* Related products dropdown */}
             {related.length > 0 && (

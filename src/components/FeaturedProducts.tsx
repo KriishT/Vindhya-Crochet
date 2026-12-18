@@ -1,11 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
-import { products } from "@/lib/products";
+import { listCatalog, productPrice } from "@/lib/catalog";
 
 // Hand-pick 3 featured products (one from each category)
 const FEATURED_IDS = ["bloom-basket", "stitch-bunny", "teddy-keychain"];
 
-export default function FeaturedProducts() {
+export default async function FeaturedProducts() {
+  const products = await listCatalog();
   const featured = FEATURED_IDS.map((id) => products.find((p) => p.id === id)!);
 
   return (
@@ -30,6 +31,7 @@ export default function FeaturedProducts() {
                 <span className="featured-badge">Bestseller</span>
                 <Image
                   src={item.images[0]}
+                  unoptimized={item.images[0].startsWith("https://")}
                   alt={item.name}
                   fill
                   sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 33vw"
@@ -38,7 +40,7 @@ export default function FeaturedProducts() {
               </div>
               <div className="featured-info">
                 <p className="featured-name">{item.name}</p>
-                <p className="featured-price">Made to order</p>
+                <p className="featured-price">{item.soldOut ? "Sold out" : productPrice(item) ?? "Made to order"}</p>
               </div>
             </Link>
           ))}

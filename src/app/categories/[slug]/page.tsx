@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
+import { listCatalog, productPrice } from "@/lib/catalog";
 import { getCategoryById, getProductsByCategory, categories } from "@/lib/products";
 
 export async function generateStaticParams() {
@@ -39,7 +40,7 @@ export default async function CategoryPage({
   const category = getCategoryById(slug);
   if (!category) notFound();
 
-  const categoryProducts = getProductsByCategory(slug);
+  const categoryProducts = getProductsByCategory(slug, await listCatalog());
 
   return (
     <div className="store-page">
@@ -76,6 +77,7 @@ export default async function CategoryPage({
               <div className="store-card-img">
                 <Image
                   src={product.images[0]}
+                  unoptimized={product.images[0].startsWith("https://")}
                   alt={product.name}
                   fill
                   sizes="(max-width: 600px) 100vw, (max-width: 900px) 50vw, 33vw"
@@ -84,7 +86,7 @@ export default async function CategoryPage({
               </div>
               <div className="store-card-info">
                 <h3 className="store-card-name">{product.name}</h3>
-                <span className="store-card-cta">View Details →</span>
+                <span className="store-card-cta">{product.soldOut ? "Sold out" : productPrice(product) ?? "View Details →"}</span>
               </div>
             </Link>
           ))}
