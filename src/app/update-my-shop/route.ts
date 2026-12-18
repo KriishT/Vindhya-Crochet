@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { mergeCatalog, mergeCategories, readCatalog, storePhoto, writeCatalog } from "@/lib/catalog";
+import { defaultFeaturedIds, mergeCatalog, mergeCategories, readCatalog, storePhoto, writeCatalog } from "@/lib/catalog";
 import type { Category, Product } from "@/lib/products";
 
 export const runtime = "nodejs";
@@ -37,8 +37,8 @@ function sessionToken(key: string) {
   return createHmac("sha256", key).update("vindhya-crochet-editor:v1").digest("hex");
 }
 
-function versionOf(product: Product | Category) {
-  return createHash("sha256").update(JSON.stringify(product)).digest("hex");
+function versionOf(value: Product | Category | string[]) {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
 function authorized(request: Request, key: string) {
@@ -68,12 +68,14 @@ export async function GET(request: Request) {
   if (!signedIn) return reply(401, { error: "Open your private link to sign in." });
   try {
     const { state } = await readCatalog();
+    const archived = new Set(state.archivedIds);
     const products = mergeCatalog(state.entries)
-      .map((product) => ({ ...product, version: versionOf(product) }))
+      .map((product) => ({ ...product, archived: archived.has(product.id), version: versionOf(product) }))
       .sort((a, b) => a.name.localeCompare(b.name));
     const categories = mergeCategories(state.categories)
       .map((category) => ({ ...category, version: versionOf(category) }));
-    return reply(200, { products, categories });
+    const featuredIds = state.featuredIds ?? defaultFeaturedIds;
+    return reply(200, { products, categories, featuredIds, featuredVersion: versionOf(featuredIds) });
   } catch {
     console.error("Shop editor could not load the catalog");
     return reply(503, { error: "The shop catalog is unavailable. Please try again." });
@@ -112,6 +114,8 @@ export async function POST(request: Request) {
     return reply(400, { error: "The product could not be read. Please try again." });
   }
   if (action.get("category") === "1") return saveCategory(form);
+  if (action.get("featured") === "1") return updateListings(form, "featured");
+  if (action.get("visibility") === "1") return updateListings(form, "visibility");
   const id = field(form, "id");
   const name = field(form, "name");
   const category = field(form, "category");
@@ -140,11 +144,19 @@ export async function POST(request: Request) {
       if (products.some((product) => product.id !== id && product.name.toLowerCase() === name.toLowerCase())) {
         return reply(409, { error: "A product with this name already exists. Choose it from the list to edit." });
       }
-      if (!existing && !photoData.length) return reply(400, { error: "Add at least one photo for a new product." });
+      const removed = new Set(form.getAll("removePhoto").map(Number));
+      const original = existing?.images ?? [];
+      if ([...removed].some((index) => !Number.isSafeInteger(index) || index < 0 || index >= original.length)) {
+        return reply(400, { error: "Reload the product before changing its photos." });
+      }
+      const replaceAll = photoData.length > 0 && field(form, "photoMode") === "replace";
+      const retained = replaceAll ? [] : original.filter((_, index) => !removed.has(index));
+      if (!retained.length && !photoData.length) {
+        return reply(400, { error: "Keep or add at least one product photo." });
+      }
 
       uploaded ??= await Promise.all(photoData.map((photo) => storePhoto(photo.key, "image/jpeg", photo.bytes)));
-      const replacePhotos = uploaded.length > 0 && field(form, "photoMode") === "replace";
-      const images = [...new Set([...(replacePhotos ? [] : existing?.images ?? []), ...uploaded])];
+      const images = [...new Set([...retained, ...uploaded])];
       const slug = name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-")
         .slice(0, 70).replace(/^-|-$/g, "") || "product";
       const productId = existing?.id ?? (products.some((product) => product.id === slug)
@@ -169,6 +181,49 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof PhotoError) return reply(400, { error: error.message });
     console.error("Shop editor could not save the product");
+  }
+  return reply(503, { error: "The shop is busy. Please try again." });
+}
+
+async function updateListings(form: FormData, action: "featured" | "visibility") {
+  const id = field(form, "id");
+  const visibility = field(form, "visibility");
+  const selected = [...new Set(form.getAll("featuredId"))];
+  try {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const { revision, state } = await readCatalog();
+      const products = mergeCatalog(state.entries);
+      const featured = state.featuredIds ?? defaultFeaturedIds;
+      const archived = new Set(state.archivedIds);
+      if (action === "visibility") {
+        if (!products.some((product) => product.id === id)) {
+          return reply(404, { error: "This product no longer exists." });
+        }
+        if (visibility === "remove") {
+          archived.add(id);
+          state.featuredIds = featured.filter((productId) => productId !== id);
+        } else if (visibility === "restore") {
+          archived.delete(id);
+        } else {
+          return reply(400, { error: "Choose Remove or Restore." });
+        }
+        state.archivedIds = [...archived];
+      } else {
+        if (versionOf(featured) !== field(form, "version")) {
+          return reply(409, { error: "Featured products changed. Reload this page and try again." });
+        }
+        const active = new Set(products.filter((product) => !archived.has(product.id)).map(({ id }) => id));
+        const chosen = selected.filter((item): item is string => typeof item === "string" && active.has(item));
+        if (chosen.length !== selected.length) {
+          return reply(409, { error: "One selected product is no longer in the shop. Reload and try again." });
+        }
+        state.featuredIds = [...featured.filter((productId) => chosen.includes(productId)),
+          ...chosen.filter((productId) => !featured.includes(productId))];
+      }
+      if (await writeCatalog(revision, state)) return reply(200, {});
+    }
+  } catch {
+    console.error("Shop editor could not update storefront listings");
   }
   return reply(503, { error: "The shop is busy. Please try again." });
 }
@@ -241,12 +296,14 @@ const editorPage = String.raw`
 <meta name="robots" content="noindex, nofollow">
 <title>Update my shop · Vindhya Crochets</title>
 <style>
-  :root { color-scheme: light; font: 17px/1.5 system-ui, sans-serif; color: #492733; background: #fff3f3 }
+  :root { color-scheme: light; font: 17px/1.5 system-ui, sans-serif; color: #42222d; background: #fbefed }
   * { box-sizing: border-box }
-  body { margin: 0; padding: 24px 16px 48px }
-  main { width: min(100%, 530px); margin: auto; padding: clamp(18px, 5vw, 34px); background: white; border-radius: 20px; border: 1px solid #ecd3da }
-  header p { color: #874052; margin: 0 0 3px }
-  h1 { margin: 0 0 20px; font: 700 clamp(33px, 8vw, 48px)/1.05 Georgia, serif }
+  body { margin: 0; padding: clamp(12px, 4vw, 36px) 12px 48px }
+  main { width: min(100%, 650px); margin: auto; padding: clamp(16px, 5vw, 38px); background: #fffdfc; border-radius: 24px; border: 1px solid #ecd3da; box-shadow: 0 16px 50px #67244012 }
+  header { border-bottom: 1px solid #ecd3da; padding-bottom: 20px; margin-bottom: 18px }
+  header p { color: #874052; margin: 0 0 4px; font-weight: 650; font-size: .85rem }
+  h1 { margin: 0; font: 700 clamp(36px, 8vw, 54px)/1.05 Georgia, serif }
+  h2 { font: 700 30px/1.1 Georgia, serif; margin: 0 0 8px }
   form { margin-top: 24px; border-top: 1px solid #ecd3da; padding-top: 6px }
   label { display: block; margin: 14px 0 5px; font-weight: 650 }
   input:not([type=checkbox]), select, textarea, button { width: 100%; min-height: 46px; padding: 9px 11px; border: 1px solid #b9949e; border-radius: 9px; color: inherit; background: #fff; font: inherit }
@@ -259,11 +316,24 @@ const editorPage = String.raw`
   output:empty { display: none }
   output[data-error=true] { color: #a02238 }
   a { color: #88334c }
-  #thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
-  #thumbs img { width: 66px; height: 66px; border-radius: 8px; object-fit: cover }
+  #thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin: 8px 0 14px }
+  .photo-card { border: 1px solid #ecd3da; padding: 6px; border-radius: 12px; background: white }
+  .photo-card img { width: 100%; aspect-ratio: 1; border-radius: 8px; object-fit: cover; display: block }
+  .photo-card button { margin-top: 4px; min-height: 44px; font-size: .82rem; padding: 4px; color: #88334c; background: white; border-color: transparent }
+  .photo-card[data-removed=true] img { opacity: .4 }
+  .picker-panel, #featured-editor { background: #fff7f6; border: 1px solid #ecd3da; border-radius: 14px; padding: 13px }
+  .picker-panel label { margin-top: 0 }
+  .featured-choice { display: flex; align-items: center; gap: 10px; padding: 8px; margin: 0; min-height: 56px; border-bottom: 1px solid #ecd3da }
+  .featured-choice img { width: 40px; height: 40px; object-fit: cover; border-radius: 7px }
+  .featured-choice input { width: 20px; height: 20px; accent-color: #88334c }
+  .featured-choice:has(input:checked) { background: #fae8eb }
+  #featured-list { margin-top: 14px; max-height: 50vh; overflow: auto; background: white; border-radius: 10px }
+  #product-visibility { margin-top: 18px; border-top: 1px solid #ecd3da; padding-top: 14px }
+  #visibility-action { margin-top: 0; color: #88334c; background: white }
+  #visibility-note { color: #713949 }
   small { display: block; margin-top: 5px }
-  .editor-tabs { display: flex; gap: 8px; margin-bottom: 12px }
-  .editor-tabs button { margin: 0; background: white; color: #88334c }
+  .editor-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px }
+  .editor-tabs button { margin: 0; padding: 7px 3px; background: white; color: #88334c; font-size: .92rem }
   .editor-tabs button[aria-pressed=true] { background: #88334c; color: white }
   #category-thumb { display: block; width: 75px; height: 75px; object-fit: cover; border-radius: 8px; margin: 6px 0 }
   #sign-out { width: auto; min-height: 44px; margin: 24px 0 0; background: white; color: #88334c }
@@ -275,8 +345,9 @@ const editorPage = String.raw`
 <nav class="editor-tabs" id="editor-tabs" aria-label="Shop editing" hidden>
   <button type="button" id="product-tab" aria-pressed="true">Products</button>
   <button type="button" id="category-tab" aria-pressed="false">Categories</button>
+  <button type="button" id="featured-tab" aria-pressed="false">Featured</button>
 </nav>
-<section id="picker" hidden><label for="product">Choose what to update</label><select id="product"><option value="">Add a new product</option></select></section>
+<section id="picker" class="picker-panel" hidden><label for="product">Choose what to update</label><select id="product"><option value="">Add a new product</option></select></section>
 <output id="notice" role="status" aria-live="polite">Opening your shop…</output>
 <form id="editor" hidden>
   <label for="name">Product name</label><input id="name" name="name" maxlength="100" required>
@@ -285,17 +356,17 @@ const editorPage = String.raw`
   <label for="price">Price in ₹ <small>(optional)</small></label>
   <input id="price" name="price" type="number" inputmode="decimal" min="0" max="9999999.99" step="0.01">
   <label><input type="checkbox" id="sold-out"> Mark as sold out</label>
-  <label for="photos">Photos</label><div id="thumbs" hidden></div>
+  <label for="photos">Product photos</label><div id="thumbs" hidden></div>
   <input id="photos" type="file" accept="image/*" multiple aria-describedby="photo-help">
-  <small id="photo-help">Choose up to four photos.</small>
-  <div id="photo-settings" hidden>
-    <label for="photo-mode">With the new photos</label>
-    <select id="photo-mode"><option value="append">Keep the current photos too</option><option value="replace">Replace the current photos</option></select>
-  </div>
+  <small id="photo-help">Add up to four photos per save. Keep at least one photo.</small>
   <button id="save">Save product</button>
   <output id="saved" role="status" aria-live="polite"></output>
 </form>
-<section id="category-picker" hidden>
+<section id="product-visibility" hidden>
+  <button type="button" id="visibility-action">Remove from shop</button>
+  <small id="visibility-note"></small>
+</section>
+<section id="category-picker" class="picker-panel" hidden>
   <label for="category-choice">Choose a category</label>
   <select id="category-choice"><option value="">Add a new category</option></select>
 </section>
@@ -310,6 +381,13 @@ const editorPage = String.raw`
   <button id="save-category">Save category</button>
   <output id="category-saved" role="status" aria-live="polite"></output>
 </form>
+<form id="featured-editor" hidden>
+  <h2>Featured products</h2>
+  <p>Select the products to show on the homepage.</p>
+  <div id="featured-list"></div>
+  <button id="save-featured">Save featured products</button>
+  <output id="featured-result" role="status" aria-live="polite"></output>
+</form>
 <button type="button" id="sign-out" hidden>Sign out</button>
 </main>
 <script>
@@ -322,8 +400,14 @@ const editorPage = String.raw`
   const categoryForm = get('category-editor');
   const categoryPhoto = get('category-photo');
   const categorySave = get('save-category');
+  const featuredForm = get('featured-editor');
+  const featuredSave = get('save-featured');
+  const visibilityButton = get('visibility-action');
   let products = [];
   let categories = [];
+  let featuredIds = [];
+  let featuredVersion = '';
+  const removedPhotos = new Set();
   let mode = 'product';
   let busy = false;
 
@@ -348,17 +432,67 @@ const editorPage = String.raw`
     }
     get('sold-out').checked = product?.soldOut || false;
     photos.required = !product;
-    get('photo-settings').hidden = true;
+    removedPhotos.clear();
+    drawPhotos(product);
+    drawVisibility(product);
+    status('saved', '');
+  }
+
+  function drawPhotos(product) {
     const thumbs = get('thumbs');
     thumbs.hidden = !product?.images.length;
-    thumbs.replaceChildren(...(product?.images ?? []).map((source) => {
+    thumbs.replaceChildren(...(product?.images ?? []).map((source, index) => {
+      const card = document.createElement('div');
+      card.className = 'photo-card';
       const image = document.createElement('img');
       image.src = source;
-      image.alt = 'Current product photo';
+      image.alt = 'Product photo ' + (index + 1);
       image.loading = 'lazy';
-      return image;
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      function paint() {
+        const removed = removedPhotos.has(index);
+        card.dataset.removed = String(removed);
+        toggle.textContent = removed ? 'Keep photo' : 'Remove';
+        toggle.setAttribute('aria-label', (removed ? 'Keep' : 'Remove') + ' photo ' + (index + 1));
+      }
+      toggle.addEventListener('click', () => {
+        if (busy) return;
+        if (removedPhotos.has(index)) removedPhotos.delete(index);
+        else removedPhotos.add(index);
+        paint();
+      });
+      paint();
+      card.append(image, toggle);
+      return card;
     }));
-    status('saved', '');
+  }
+
+  function drawVisibility(product) {
+    get('product-visibility').hidden = mode !== 'product' || !product;
+    visibilityButton.textContent = product?.archived ? 'Restore to shop' : 'Remove from shop';
+    get('visibility-note').textContent = product?.archived
+      ? 'Removed products stay here so you can restore them.'
+      : 'This hides the listing from customers. You can restore it here.';
+  }
+
+  function drawFeatured() {
+    const list = get('featured-list');
+    list.replaceChildren(...products.filter((product) => !product.archived).map((product) => {
+      const label = document.createElement('label');
+      label.className = 'featured-choice';
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.name = 'featuredId';
+      check.value = product.id;
+      check.checked = featuredIds.includes(product.id);
+      const image = document.createElement('img');
+      image.src = product.images[0];
+      image.alt = '';
+      image.loading = 'lazy';
+      label.append(check, image, document.createTextNode(product.name));
+      return label;
+    }));
   }
 
   function fillCategory() {
@@ -375,21 +509,25 @@ const editorPage = String.raw`
 
   function showMode(next) {
     mode = next;
-    const categoryMode = mode === 'category';
-    get('product-tab').setAttribute('aria-pressed', String(!categoryMode));
-    get('category-tab').setAttribute('aria-pressed', String(categoryMode));
-    get('picker').hidden = categoryMode;
-    form.hidden = categoryMode;
-    get('category-picker').hidden = !categoryMode;
-    categoryForm.hidden = !categoryMode;
+    for (const tab of ['product', 'category', 'featured']) {
+      get(tab + '-tab').setAttribute('aria-pressed', String(mode === tab));
+    }
+    get('picker').hidden = mode !== 'product';
+    form.hidden = mode !== 'product';
+    get('category-picker').hidden = mode !== 'category';
+    categoryForm.hidden = mode !== 'category';
+    featuredForm.hidden = mode !== 'featured';
+    drawVisibility(products.find((product) => product.id === picker.value));
   }
 
   async function loadCatalog(selectedProduct = '', selectedCategory = '') {
     const catalog = await request('?catalog=1');
     products = catalog.products;
     categories = catalog.categories;
+    featuredIds = catalog.featuredIds;
+    featuredVersion = catalog.featuredVersion;
     picker.replaceChildren(new Option('Add a new product', ''),
-      ...products.map((product) => new Option(product.name, product.id)));
+      ...products.map((product) => new Option(product.name + (product.archived ? ' (removed)' : ''), product.id)));
     get('category').replaceChildren(new Option('Choose a category', ''),
       ...catalog.categories.map((category) => new Option(category.name, category.id)));
     categoryPicker.replaceChildren(new Option('Add a new category', ''),
@@ -398,6 +536,7 @@ const editorPage = String.raw`
     categoryPicker.value = selectedCategory;
     fillForm();
     fillCategory();
+    drawFeatured();
     get('editor-tabs').hidden = false;
     get('sign-out').hidden = false;
     showMode(mode);
@@ -475,7 +614,50 @@ const editorPage = String.raw`
       categorySave.textContent = 'Save category';
     }
   });
-  photos.addEventListener('change', () => { get('photo-settings').hidden = !picker.value || !photos.files.length; });
+  get('featured-tab').addEventListener('click', () => { if (!busy) showMode('featured'); });
+
+  featuredForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(featuredForm);
+    data.set('version', featuredVersion);
+    busy = true;
+    featuredSave.disabled = true;
+    status('featured-result', 'Saving…');
+    try {
+      await request('?featured=1', { method: 'POST', headers: { 'X-Shop-Editor': '1' }, body: data });
+      await loadCatalog(picker.value, categoryPicker.value);
+      status('featured-result', 'Featured products saved.');
+    } catch (error) {
+      status('featured-result', error.message, true);
+    } finally {
+      busy = false;
+      featuredSave.disabled = false;
+    }
+  });
+
+  visibilityButton.addEventListener('click', async () => {
+    if (busy) return;
+    const product = products.find((item) => item.id === picker.value);
+    if (!product || (!product.archived && !confirm('Remove ' + product.name + ' from the shop? You can restore it later.'))) return;
+    const data = new FormData();
+    data.set('id', product.id);
+    data.set('visibility', product.archived ? 'restore' : 'remove');
+    busy = true;
+    visibilityButton.disabled = true;
+    picker.disabled = true;
+    try {
+      await request('?visibility=1', { method: 'POST', headers: { 'X-Shop-Editor': '1' }, body: data });
+      await loadCatalog(product.id, categoryPicker.value);
+      status('saved', product.archived ? 'Product restored to the shop.' : 'Product removed from the shop.');
+    } catch (error) {
+      status('saved', error.message, true);
+    } finally {
+      busy = false;
+      visibilityButton.disabled = false;
+      picker.disabled = false;
+    }
+  });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -490,7 +672,7 @@ const editorPage = String.raw`
     data.set('id', existing?.id ?? '');
     data.set('version', existing?.version ?? '');
     data.set('soldOut', get('sold-out').checked ? '1' : '0');
-    data.set('photoMode', get('photo-mode').value);
+    for (const index of removedPhotos) data.append('removePhoto', String(index));
     busy = true;
     picker.disabled = true;
     save.disabled = true;
@@ -508,7 +690,7 @@ const editorPage = String.raw`
       const link = document.createElement('a');
       link.href = '/products/' + encodeURIComponent(result.id);
       link.textContent = 'View product';
-      get('saved').append(link);
+      if (!existing?.archived) get('saved').append(link);
     } catch (error) {
       status('saved', error.message, true);
     } finally {
