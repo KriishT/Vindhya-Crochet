@@ -15,6 +15,8 @@ export type Draft = {
 type CatalogState = {
   entries: Record<string, Partial<Product>>;
   categories?: Record<string, Category>;
+  archivedIds?: string[];
+  featuredIds?: string[];
   drafts: Record<string, Draft>;
   receipts: Record<string, { reply: string; timestamp: number }>;
 };
@@ -88,9 +90,22 @@ const liveCatalogState = cache(async () => {
   return (await readCatalog()).state;
 });
 
+export const defaultFeaturedIds = ["bloom-basket", "stitch-bunny", "teddy-keychain"];
+
 export const listCatalog = cache(async () => {
-  return mergeCatalog((await liveCatalogState())?.entries ?? {});
+  const state = await liveCatalogState();
+  const archivedIds = new Set(state?.archivedIds);
+  return mergeCatalog(state?.entries ?? {}).filter((product) => !archivedIds.has(product.id));
 });
+
+export async function listFeaturedProducts() {
+  const [state, catalog] = await Promise.all([liveCatalogState(), listCatalog()]);
+  const byId = new Map(catalog.map((product) => [product.id, product]));
+  return (state?.featuredIds ?? defaultFeaturedIds).flatMap((id) => {
+    const product = byId.get(id);
+    return product ? [product] : [];
+  });
+}
 
 export const listCategories = cache(async () => {
   return mergeCategories((await liveCatalogState())?.categories);
